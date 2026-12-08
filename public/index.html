@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Libro de Reclamaciones Virtual</title>
+<style>
+  :root{--azul:#0b3d6e;--azul2:#1460a8;--borde:#cfd8e3;--fondo:#f3f6fa;--err:#c0392b;--txt:#17202a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--txt);line-height:1.45}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+  header.top{background:var(--azul);color:#fff;border-radius:12px 12px 0 0;padding:22px 24px;display:flex;gap:16px;align-items:center}
+  .libro{width:54px;height:54px;flex:none;border:2px solid #fff;border-radius:8px;display:grid;place-items:center;font-size:26px}
+  header.top h1{margin:0;font-size:22px;letter-spacing:.3px}
+  header.top p{margin:2px 0 0;opacity:.9;font-size:13.5px}
+  .card{background:#fff;border:1px solid var(--borde);border-top:none;border-radius:0 0 12px 12px;padding:24px}
+  .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 18px;font-size:13.5px;background:var(--fondo);border:1px solid var(--borde);border-radius:8px;padding:12px 14px;margin-bottom:22px}
+  .meta b{color:var(--azul)}
+  fieldset{border:none;margin:0 0 22px;padding:0}
+  legend{width:100%;font-weight:700;color:#fff;background:var(--azul2);padding:8px 12px;border-radius:6px;font-size:15px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 16px}
+  .grid3{grid-template-columns:repeat(3,1fr)}
+  .full{grid-column:1/-1}
+  label{display:block;font-size:13.5px;font-weight:600;margin-bottom:5px}
+  label .req{color:var(--err)}
+  input[type=text],input[type=email],input[type=tel],input[type=number],select,textarea{
+    width:100%;padding:10px 11px;border:1px solid var(--borde);border-radius:7px;font:inherit;font-size:14.5px;background:#fff}
+  textarea{min-height:110px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid #9cc3ea;border-color:var(--azul2)}
+  .invalid{border-color:var(--err)!important;background:#fff7f6!important}
+  .hint{font-size:12px;color:#5d6d7e;margin-top:4px}
+  .count{float:right;font-weight:400;color:#7f8c8d;font-size:12px}
+  .opts{display:flex;gap:12px;flex-wrap:wrap}
+  .opt{flex:1 1 220px;border:1px solid var(--borde);border-radius:8px;padding:12px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+  .opt input{margin-top:3px}
+  .opt:has(input:checked){border-color:var(--azul2);background:#eef5fc}
+  .opt b{display:block}
+  .opt span{font-size:12.5px;color:#5d6d7e}
+  .check{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;font-weight:400}
+  .check input{margin-top:3px}
+  .hidden{display:none}
+  .aviso{font-size:12.5px;color:#34495e;background:#fffbea;border:1px solid #f0e2a8;border-radius:8px;padding:12px 14px;margin:6px 0 18px}
+  .aviso p{margin:0 0 6px}.aviso p:last-child{margin:0}
+  button{font:inherit;font-weight:700;border:none;border-radius:8px;padding:13px 22px;cursor:pointer}
+  .btn{background:var(--azul);color:#fff;font-size:15.5px;width:100%}
+  .btn:hover{background:var(--azul2)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn2{background:#fff;color:var(--azul);border:1px solid var(--azul)}
+  .error{color:var(--err);font-size:13.5px;margin:10px 0 0;font-weight:600}
+  .ok{text-align:center}
+  .ok .num{font-size:26px;font-weight:800;color:var(--azul);margin:6px 0}
+  .ok .acciones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0 22px}
+  #hojaImpresa{text-align:left;border-top:1px solid var(--borde);padding-top:18px}
+  footer{text-align:center;font-size:12px;color:#7f8c8d;margin-top:16px}
+  @media (max-width:640px){.grid,.grid3{grid-template-columns:1fr} header.top h1{font-size:19px}}
+  @media print{body{background:#fff}.wrap{padding:0}header.top,.ok .acciones,.ok>p,.ok h2,.ok .num,footer{display:none!important}.card{border:none;padding:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="libro" aria-hidden="true">📖</div>
+    <div>
+      <h1>Libro de Reclamaciones Virtual</h1>
+      <p id="empresaTop"></p>
+    </div>
+  </header>
+
+  <div class="card">
+    <!-- ================= FORMULARIO ================= -->
+    <form id="form" novalidate>
+      <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      <div class="meta">
+        <div><b>Razón social:</b> <span id="mRazon"></span></div>
+        <div><b>RUC:</b> <span id="mRuc"></span></div>
+        <div class="full" style="grid-column:1/-1"><b>Dirección:</b> <span id="mDir"></span></div>
+        <div><b>Fecha:</b> <span id="mFecha"></span></div>
+        <div><b>Hoja N°:</b> se asigna al enviar</div>
+      </div>
+
+      <fieldset>
+        <legend>1. Identificación del consumidor reclamante</legend>
+        <div class="grid">
+          <div class="full">
+            <label for="sede">Sede <span class="req">*</span></label>
+            <select id="sede" name="sede" required><option value="">Seleccione…</option></select>
+          </div>
+          <div>
+            <label for="nombres">Nombres <span class="req">*</span></label>
+            <input type="text" id="nombres" name="nombres" required maxlength="80" autocomplete="given-name">
+          </div>
+          <div>
+            <label for="apellidos">Apellidos <span class="req">*</span></label>
+            <input type="text" id="apellidos" name="apellidos" required maxlength="80" autocomplete="family-name">
+          </div>
+          <div>
+            <label for="tipoDoc">Tipo de documento <span class="req">*</span></label>
+            <select id="tipoDoc" name="tipoDoc" required>
+              <option value="DNI">DNI</option>
+              <option value="Carné de extranjería">Carné de extranjería</option>
+              <option value="Pasaporte">Pasaporte</option>
+              <option value="RUC">RUC</option>
+            </select>
+          </div>
+          <div>
+            <label for="numDoc">N° de documento <span class="req">*</span></label>
+            <input type="text" id="numDoc" name="numDoc" required maxlength="12" inputmode="numeric">
+          </div>
+          <div class="full">
+            <label for="domicilio">Domicilio <span class="req">*</span></label>
+            <input type="text" id="domicilio" name="domicilio" required maxlength="160" autocomplete="street-address" placeholder="Av./Jr./Calle, número, urbanización">
+          </div>
+        </div>
+        <div class="grid grid3" style="margin-top:14px">
+          <div>
+            <label for="departamento">Departamento <span class="req">*</span></label>
+            <input type="text" id="departamento" name="departamento" required value="Lima" maxlength="40">
+          </div>
+          <div>
+            <label for="provincia">Provincia <span class="req">*</span></label>
+            <input type="text" id="provincia" name="provincia" required value="Lima" maxlength="40">
+          </div>
+          <div>
+            <label for="distrito">Distrito <span class="req">*</span></label>
+            <input type="text" id="distrito" name="distrito" required maxlength="40" placeholder="San Juan de Lurigancho">
+          </div>
+        </div>
+        <div class="grid" style="margin-top:14px">
+          <div>
+            <label for="telefono">Teléfono / celular <span class="req">*</span></label>
+            <input type="tel" id="telefono" name="telefono" required maxlength="12" inputmode="numeric" autocomplete="tel">
+          </div>
+          <div>
+            <label for="email">Correo electrónico <span class="req">*</span></label>
+            <input type="email" id="email" name="email" required maxlength="100" autocomplete="email">
+            <div class="hint">Aquí recibirá la copia de su hoja de reclamación.</div>
+          </div>
+          <div class="full">
+            <label class="check"><input type="checkbox" id="esMenor" name="esMenor"> El consumidor reclamante es menor de edad</label>
+          </div>
+          <div class="menor hidden">
+            <label for="apoderado">Nombre del padre, madre o apoderado <span class="req">*</span></label>
+            <input type="text" id="apoderado" name="apoderado" maxlength="120">
+          </div>
+          <div class="menor hidden">
+            <label for="apoderadoDoc">DNI / CE del padre, madre o apoderado <span class="req">*</span></label>
+            <input type="text" id="apoderadoDoc" name="apoderadoDoc" maxlength="12" inputmode="numeric">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Identificación del bien contratado</legend>
+        <div class="grid">
+          <div class="full">
+            <label for="descripcionBien">Descripción <span class="req">*</span> <span class="count" data-for="descripcionBien"></span></label>
+            <textarea id="descripcionBien" name="descripcionBien" required maxlength="500" style="min-height:80px" placeholder="Ej.: Servicio educativo – 3.° de secundaria, atención en secretaría, pensión de marzo, etc."></textarea>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>3. Detalle de la reclamación y pedido del consumidor</legend>
+        <div class="grid">
+          <div class="full">
+            <label>Tipo <span class="req">*</span></label>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="tipo" value="Reclamo" required>
+                <div><b>Reclamo</b><span>Disconformidad relacionada a los productos o servicios.</span></div></label>
+              <label class="opt"><input type="radio" name="tipo" value="Queja">
+                <div><b>Queja</b><span>Disconformidad no relacionada a los productos o servicios; o malestar o descontento respecto a la atención al público.</span></div></label>
+            </div>
+          </div>
+          <div class="full">
+            <label for="detalle">Detalle <span class="req">*</span> <span class="count" data-for="detalle"></span></label>
+            <textarea id="detalle" name="detalle" required maxlength="2500" placeholder="Describa los hechos: qué ocurrió, cuándo y con quién."></textarea>
+          </div>
+          <div class="full">
+            <label for="pedido">Pedido <span class="req">*</span> <span class="count" data-for="pedido"></span></label>
+            <textarea id="pedido" name="pedido" required maxlength="1500" style="min-height:80px" placeholder="Indique qué solución solicita."></textarea>
+          </div>
+          <div class="full">
+            <input type="hidden" name="medioRespuesta" value="Correo electrónico">
+            <div class="hint" style="font-size:13px">La respuesta se enviará al correo electrónico consignado en esta hoja.</div>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="aviso">
+        <p>* La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI.</p>
+        <p>* El proveedor deberá dar respuesta al reclamo en un plazo no mayor a quince (15) días hábiles improrrogables.</p>
+        <p>* La confirmación de envío de esta hoja expresa únicamente su recepción, no la aceptación de su contenido.</p>
+      </div>
+
+      <label class="check" style="margin-bottom:8px"><input type="checkbox" id="declara" name="declara">
+        Declaro que los datos consignados son verdaderos y que soy el titular del reclamo o su representante.</label>
+      <label class="check" style="margin-bottom:18px"><input type="checkbox" id="aceptaDatos" name="aceptaDatos">
+        Autorizo el tratamiento de mis datos personales para la atención de esta hoja de reclamación, conforme a la Ley N.° 29733.</label>
+
+      <button type="submit" class="btn" id="btnEnviar">Enviar hoja de reclamación</button>
+      <div class="error" id="error" role="alert"></div>
+    </form>
+
+    <!-- ================= CONFIRMACIÓN ================= -->
+    <div id="ok" class="ok hidden">
+      <h2 style="margin:4px 0 0;color:#1e8449">✔ Su hoja fue registrada</h2>
+      <div class="num" id="okNum"></div>
+      <p>Código de identificación: <b id="okCod"></b><br>
+        Enviamos una copia a <b id="okMail"></b>. Fecha límite de respuesta: <b id="okLim"></b>.</p>
+      <p id="okAviso" class="hidden" style="color:#b9770e;font-weight:600">Su hoja quedó registrada, pero no pudimos enviar la copia por correo. Imprímala o guárdela en PDF desde esta pantalla.</p>
+      <div class="acciones">
+        <button class="btn" style="width:auto" onclick="window.print()">Imprimir / guardar PDF</button>
+        <button class="btn2" onclick="location.reload()">Registrar otra hoja</button>
+      </div>
+      <div id="hojaImpresa"></div>
+    </div>
+  </div>
+  <footer id="pie"></footer>
+</div>
+
+<script src="/config.js"></script>
+<script>
+  var CFG = window.CFG || {
+    RAZON_SOCIAL: '', NOMBRE_COMERCIAL: 'Colegio Star', RUC: '', DIRECCION: '',
+    SEDES: ['Próceres', 'Ciruelos I', 'Ciruelos II', 'Campoy']
+  };
+
+  // ---- datos del proveedor
+  document.getElementById('empresaTop').textContent = CFG.NOMBRE_COMERCIAL + ' · Conforme al Código de Protección y Defensa del Consumidor (Ley N.° 29571)';
+  document.getElementById('mRazon').textContent = CFG.RAZON_SOCIAL;
+  document.getElementById('mRuc').textContent = CFG.RUC;
+  document.getElementById('mDir').textContent = CFG.DIRECCION;
+  document.getElementById('pie').textContent = '© ' + new Date().getFullYear() + ' ' + CFG.NOMBRE_COMERCIAL + ' — Libro de Reclamaciones Virtual';
+  var hoy = new Date();
+  document.getElementById('mFecha').textContent = hoy.toLocaleDateString('es-PE', {day:'2-digit', month:'2-digit', year:'numeric'});
+  var selSede = document.getElementById('sede');
+  CFG.SEDES.forEach(function (s) { var o = document.createElement('option'); o.value = o.textContent = s; selSede.appendChild(o); });
+  if (CFG.SEDES.length === 1) selSede.value = CFG.SEDES[0];
+
+  var form = document.getElementById('form');
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- menor de edad
+  $('esMenor').addEventListener('change', function () {
+    document.querySelectorAll('.menor').forEach(function (el) { el.classList.toggle('hidden', !$('esMenor').checked); });
+  });
+
+  // ---- solo dígitos
+  ['telefono', 'apoderadoDoc'].forEach(function (id) {
+    $(id).addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
+  });
+  $('numDoc').addEventListener('input', function () {
+    if ($('tipoDoc').value === 'DNI' || $('tipoDoc').value === 'RUC') this.value = this.value.replace(/\D/g, '');
+    else this.value = this.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  });
+  $('tipoDoc').addEventListener('change', function () {
+    $('numDoc').maxLength = this.value === 'DNI' ? 8 : (this.value === 'RUC' ? 11 : 12);
+    $('numDoc').value = '';
+  });
+  $('numDoc').maxLength = 8;
+
+  // ---- contadores
+  document.querySelectorAll('.count').forEach(function (c) {
+    var t = $(c.dataset.for);
+    var upd = function () { c.textContent = t.value.length + '/' + t.maxLength; };
+    t.addEventListener('input', upd); upd();
+  });
+
+  form.addEventListener('input', function (e) { e.target.classList && e.target.classList.remove('invalid'); });
+
+  function datos() {
+    var fd = new FormData(form), d = {};
+    fd.forEach(function (v, k) { d[k] = typeof v === 'string' ? v.trim() : v; });
+    d.esMenor = $('esMenor').checked;
+    d.aceptaDatos = $('aceptaDatos').checked;
+    return d;
+  }
+
+  function validar(d) {
+    var errores = [], marcar = function (id, msg) { var el = $(id); if (el) el.classList.add('invalid'); errores.push(msg); };
+    ['sede','nombres','apellidos','numDoc','domicilio','departamento','provincia','distrito','telefono','email','descripcionBien','detalle','pedido']
+      .forEach(function (k) { if (!d[k]) marcar(k, 'Complete los campos obligatorios.'); });
+    if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) marcar('email', 'Ingrese un correo electrónico válido.');
+    if (d.tipoDoc === 'DNI' && d.numDoc && !/^\d{8}$/.test(d.numDoc)) marcar('numDoc', 'El DNI debe tener 8 dígitos.');
+    if (d.tipoDoc === 'RUC' && d.numDoc && !/^\d{11}$/.test(d.numDoc)) marcar('numDoc', 'El RUC debe tener 11 dígitos.');
+    if (d.telefono && !/^\d{6,12}$/.test(d.telefono)) marcar('telefono', 'Ingrese un teléfono válido.');
+    if (d.esMenor) {
+      if (!d.apoderado) marcar('apoderado', 'Complete los datos del padre, madre o apoderado.');
+      if (!d.apoderadoDoc) marcar('apoderadoDoc', 'Complete los datos del padre, madre o apoderado.');
+    }
+    if (!d.tipo) errores.push('Seleccione si es un reclamo o una queja.');
+    if (!$('declara').checked) errores.push('Debe confirmar la declaración de veracidad.');
+    if (!d.aceptaDatos) errores.push('Debe autorizar el tratamiento de datos personales.');
+    return errores.filter(function (v, i, a) { return a.indexOf(v) === i; });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = datos(), errs = validar(d);
+    $('error').innerHTML = errs.join('<br>');
+    if (errs.length) { var inv = form.querySelector('.invalid'); if (inv) inv.focus(); return; }
+
+    var btn = $('btnEnviar');
+    btn.disabled = true; btn.textContent = 'Enviando…';
+
+    var fallo = function (msg) {
+      $('error').textContent = msg;
+      btn.disabled = false; btn.textContent = 'Enviar hoja de reclamación';
+    };
+    fetch('/api/reclamo', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d)
+    })
+      .then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) return fallo((x.j && x.j.error) || 'No se pudo enviar. Intente nuevamente.');
+        var r = x.j;
+        form.classList.add('hidden');
+        $('ok').classList.remove('hidden');
+        $('okNum').textContent = 'Hoja N° ' + r.correlativo;
+        $('okCod').textContent = r.codigo;
+        $('okMail').textContent = d.email;
+        $('okLim').textContent = r.limite;
+        if (!r.correoOk) $('okAviso').classList.remove('hidden');
+        $('hojaImpresa').innerHTML = r.html;
+        window.scrollTo(0, 0);
+      })
+      .catch(function () { fallo('Sin conexión. Revise su internet e intente nuevamente.'); });
+  });
+</script>
+</body>
+</html>
