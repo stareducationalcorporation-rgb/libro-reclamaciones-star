@@ -6,7 +6,7 @@ Formulario público conforme al D.S. 011-2011-PCM (Anexo I) + panel interno de g
 - `/admin` — panel de gestión (usuario y clave). KPIs, semáforo de plazos, filtros, detalle, respuesta al reclamante, exportación CSV.
 
 ## Stack
-- Node 20 / Express → Render (web service)
+- Node 22 / Express → Render (web service)
 - Supabase (PostgreSQL) → proyecto `libro-reclamaciones`
 - Resend → correos con la hoja en PDF
 
