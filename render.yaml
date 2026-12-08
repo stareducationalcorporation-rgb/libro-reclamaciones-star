@@ -4,10 +4,12 @@ services:
     runtime: node
     plan: free
     region: oregon
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /health
     envVars:
+      - key: NODE_VERSION
+        value: "20"
       - key: SUPABASE_URL
         value: https://nxbwcojkumcwkkhxbjtl.supabase.co
       - key: MAIL_TO
@@ -18,9 +20,5 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
-      - key: RAZON_SOCIAL
-        sync: false
-      - key: RUC
-        sync: false
-      - key: DIRECCION
+      - key: ADMIN_USERS
         sync: false

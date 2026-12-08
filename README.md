@@ -1,25 +1,53 @@
 # Libro de Reclamaciones Virtual — Colegio Star
 
-Formulario web conforme al D.S. 011-2011-PCM (Anexo I). Al enviar una hoja:
-1. Asigna N° correlativo (000001-2026) y código (LR-STAR-2026-000001), reinicia cada año.
-2. La guarda en Supabase (tabla `reclamaciones`) con fecha límite de 15 días hábiles.
-3. Envía la hoja en PDF por Resend a `MAIL_TO` y una copia al reclamante.
+Formulario público conforme al D.S. 011-2011-PCM (Anexo I) + panel interno de gestión.
+
+- `/` — formulario para padres y público.
+- `/admin` — panel de gestión (usuario y clave). KPIs, semáforo de plazos, filtros, detalle, respuesta al reclamante, exportación CSV.
 
 ## Stack
-- Node 20+ / Express (Render, web service)
-- Supabase (Postgres) — proyecto `libro-reclamaciones`
-- Resend (correo)
+- Node 20 / Express → Render (web service)
+- Supabase (PostgreSQL) → proyecto `libro-reclamaciones`
+- Resend → correos con la hoja en PDF
 
-## Variables de entorno
+## Base de datos (`supabase/migrations/`)
+
+| Tabla | Qué guarda | Relaciones |
+|---|---|---|
+| `proveedor` | Razón social, RUC, dirección, correo, plazo (1 fila) | — |
+| `sedes` | Próceres, Ciruelos I, Ciruelos II, Campoy | ← reclamaciones |
+| `tipos_documento` | DNI, CE, Pasaporte, RUC + patrón de validación | ← personas |
+| `personas` | Reclamantes y apoderados (únicos por documento) | ← reclamaciones (reclamante, apoderado) |
+| `correlativos` | Último N° por año | ← reclamaciones |
+| `reclamaciones` | La hoja: tipo, detalle, pedido, fecha límite, estado, categoría, área | → sedes, personas, estados, categorías, áreas |
+| `estados_reclamacion` | pendiente, en revisión, respondido, cerrado | ← reclamaciones, historial |
+| `categorias` | Motivo (lo asigna el colegio) | ← reclamaciones |
+| `areas_responsables` | Área que atiende | ← reclamaciones |
+| `respuestas` | Observaciones y acciones del proveedor, fecha, en plazo (1:1) | → reclamaciones |
+| `historial_estados` | Cada cambio de estado con usuario (automático, por trigger) | → reclamaciones |
+| `notificaciones` | Cada correo enviado o fallido | → reclamaciones |
+| `feriados` | Feriados nacionales para los días hábiles | — |
+
+Funciones: `registrar_reclamacion` (todo en una transacción, con numeración sin duplicados),
+`registrar_respuesta`, `actualizar_gestion`, `sumar_dias_habiles`, `dias_habiles_entre`.
+Vistas para el panel: `v_reclamaciones`, `v_resumen_sede`, `v_resumen_mensual`.
+
+Seguridad: RLS activo en todas las tablas y sin acceso para `anon`/`authenticated`. Solo el servidor (service_role) lee y escribe.
+
+## Variables de entorno (Render → Environment)
 | Variable | Descripción |
 |---|---|
-| SUPABASE_URL | URL del proyecto Supabase |
-| SUPABASE_SERVICE_ROLE_KEY | Clave service_role (Supabase → Project Settings → API). Secreta. |
-| RESEND_API_KEY | API key de Resend. Secreta. |
+| SUPABASE_URL | URL del proyecto (ya configurada) |
+| SUPABASE_SERVICE_ROLE_KEY | Supabase → Project Settings → API Keys → `service_role` / secret. **Secreta.** |
+| RESEND_API_KEY | API key de Resend. **Secreta.** |
 | MAIL_TO | Correo que recibe las hojas |
-| MAIL_FROM | Remitente. Mientras el dominio no esté verificado en Resend: `onboarding@resend.dev` |
-| RAZON_SOCIAL, RUC, DIRECCION | Datos del proveedor que salen en la hoja |
-| SEDES | Lista separada por comas |
+| MAIL_FROM | Remitente. Hasta verificar star.edu.pe en Resend: `Libro de Reclamaciones <onboarding@resend.dev>` |
+| ADMIN_USERS | Usuarios del panel: `Nombre:clave,Otro:clave2` |
+
+## Mantenimiento (Supabase → Table Editor)
+- Cambiar razón social, RUC o dirección: tabla `proveedor`.
+- Agregar o desactivar una sede: tabla `sedes` (`activa`).
+- Cada año: agregar los feriados del año siguiente en `feriados`.
 
 ## Local
 ```
@@ -27,7 +55,3 @@ cp .env.example .env   # completar
 npm install
 node --env-file=.env server.js
 ```
-
-## Atender reclamos
-En Supabase → Table Editor → `reclamaciones`: actualizar `estado`, `fecha_respuesta` y `observaciones_proveedor`.
-Actualizar la lista `FERIADOS` en `lib/config.js` cada año.

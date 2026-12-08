@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel · Libro de Reclamaciones</title>
+<style>
+  :root{
+    --azul:#0b3d6e;--azul2:#1460a8;--borde:#dde3ea;--fondo:#f4f6f9;--surface:#fff;
+    --txt:#191919;--txt2:#5f6b78;--grid:#e8ecf1;
+    --s1:#257de0;--s2:#f47230;
+    --ok:#1e8449;--warn:#b7791f;--bad:#c0392b;--neutral:#6b7785;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--txt);font-size:14px}
+  header{background:var(--azul);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;flex:1}
+  header .user{font-size:13px;opacity:.85}
+  main{max-width:1280px;margin:0 auto;padding:18px}
+  .filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:end;background:var(--surface);border:1px solid var(--borde);border-radius:10px;padding:12px;margin-bottom:16px}
+  .filtros label{font-size:11.5px;color:var(--txt2);display:block;margin-bottom:3px;font-weight:600}
+  .filtros select,.filtros input{padding:7px 8px;border:1px solid var(--borde);border-radius:6px;font:inherit;font-size:13.5px;background:#fff}
+  .filtros .q{flex:1;min-width:180px}.filtros .q input{width:100%}
+  button{font:inherit;border:none;border-radius:7px;padding:8px 14px;cursor:pointer;font-weight:600}
+  .b1{background:var(--azul);color:#fff}.b1:hover{background:var(--azul2)}
+  .b2{background:#fff;color:var(--azul);border:1px solid var(--borde)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+  .kpi{background:var(--surface);border:1px solid var(--borde);border-radius:10px;padding:12px 14px}
+  .kpi .n{font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+  .kpi .l{font-size:12.5px;color:var(--txt2);margin-top:3px}
+  .kpi .ico{font-size:12px;font-weight:700;margin-right:4px}
+  .grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-bottom:16px}
+  .card{background:var(--surface);border:1px solid var(--borde);border-radius:10px;padding:14px}
+  .card h2{font-size:14px;margin:0 0 10px;color:var(--txt)}
+  .card .sub{font-size:12px;color:var(--txt2);margin:-6px 0 10px}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+  th{font-size:11.5px;color:var(--txt2);text-transform:uppercase;letter-spacing:.3px;font-weight:600;background:#fafbfc;position:sticky;top:0}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f2f7fd}
+  .lista{max-height:560px;overflow:auto}
+  .tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .t-vencido{background:#fdecea;color:var(--bad)}
+  .t-por_vencer{background:#fdf3e1;color:var(--warn)}
+  .t-en_plazo{background:#e9f2fc;color:var(--azul2)}
+  .t-respondido_en_plazo{background:#e8f5ed;color:var(--ok)}
+  .t-respondido_fuera_plazo{background:#f1f2f4;color:var(--neutral)}
+  .muted{color:var(--txt2);font-size:12.5px}
+  /* gráficos */
+  .hbar{display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+  .hbar .track{height:14px;position:relative}
+  .hbar .fill{height:14px;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}
+  .hbar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--txt)}
+  .leyenda{display:flex;gap:14px;font-size:12px;color:var(--txt2);margin-bottom:6px}
+  .leyenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  #tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;display:none;z-index:50;white-space:nowrap}
+  /* detalle */
+  .overlay{position:fixed;inset:0;background:rgba(10,20,35,.45);display:none;z-index:20}
+  .panel{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:#fff;z-index:30;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column}
+  .panel.open{transform:none}.overlay.open{display:block}
+  .panel header{background:var(--azul2)}
+  .panel .body{overflow:auto;padding:18px;flex:1}
+  .gest{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+  .gest label{font-size:12px;font-weight:600;color:var(--txt2);display:block;margin-bottom:3px}
+  .gest select,.panel textarea,.panel input[type=text]{width:100%;padding:8px;border:1px solid var(--borde);border-radius:6px;font:inherit}
+  .panel textarea{min-height:120px;resize:vertical}
+  .bloque{border:1px solid var(--borde);border-radius:10px;padding:14px;margin-bottom:14px}
+  .bloque h3{margin:0 0 10px;font-size:14px}
+  .tl{list-style:none;margin:0;padding:0;font-size:13px}
+  .tl li{padding:6px 0;border-bottom:1px dashed var(--grid)}
+  .msg{font-size:13px;margin-top:8px;font-weight:600}
+  .msg.ok{color:var(--ok)}.msg.err{color:var(--bad)}
+  .vacio{text-align:center;color:var(--txt2);padding:30px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}.gest{grid-template-columns:1fr}.hbar{grid-template-columns:110px 1fr 34px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Libro de Reclamaciones · Panel de gestión</h1>
+  <span class="user" id="usuario"></span>
+</header>
+
+<main>
+  <div class="filtros" role="search">
+    <div><label for="fSede">Sede</label><select id="fSede"><option value="">Todas</option></select></div>
+    <div><label for="fTipo">Tipo</label><select id="fTipo"><option value="">Todos</option><option>Reclamo</option><option>Queja</option></select></div>
+    <div><label for="fEstado">Estado</label><select id="fEstado"><option value="">Todos</option></select></div>
+    <div><label for="fSem">Plazo</label><select id="fSem">
+      <option value="">Todos</option><option value="vencido">Vencido</option><option value="por_vencer">Por vencer (≤3 días)</option>
+      <option value="en_plazo">En plazo</option><option value="respondido_en_plazo">Respondido en plazo</option>
+      <option value="respondido_fuera_plazo">Respondido fuera de plazo</option></select></div>
+    <div><label for="fCat">Categoría</label><select id="fCat"><option value="">Todas</option></select></div>
+    <div><label for="fDesde">Desde</label><input type="date" id="fDesde"></div>
+    <div><label for="fHasta">Hasta</label><input type="date" id="fHasta"></div>
+    <div class="q"><label for="fQ">Buscar</label><input id="fQ" placeholder="Nombre, DNI, N° de hoja o correo"></div>
+    <button class="b2" id="limpiar">Limpiar</button>
+    <button class="b2" id="exportar">Exportar CSV</button>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="Indicadores"></section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Hojas por mes</h2>
+      <div class="leyenda"><span><i style="background:var(--s1)"></i>Reclamos</span><span><i style="background:var(--s2)"></i>Quejas</span></div>
+      <div id="gMes"></div>
+    </div>
+    <div class="card">
+      <h2>Por categoría</h2>
+      <div class="sub">Clasificación asignada por el colegio</div>
+      <div id="gCat"></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:16px">
+    <h2>Resumen por sede</h2>
+    <table id="tSedes"><thead><tr>
+      <th>Sede</th><th class="num">Total</th><th class="num">Reclamos</th><th class="num">Quejas</th>
+      <th class="num">Abiertas</th><th class="num">Vencidas</th><th class="num">Por vencer</th>
+      <th class="num">Resp. en plazo</th><th class="num">Resp. fuera de plazo</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>Hojas registradas <span class="muted" id="conteo"></span></h2>
+    <div class="lista">
+      <table id="tLista"><thead><tr>
+        <th>N° hoja</th><th>Fecha</th><th>Sede</th><th>Tipo</th><th>Reclamante</th><th>Categoría</th>
+        <th>Estado</th><th>Plazo</th><th class="num">Días háb.</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"></div>
+<aside class="panel" id="panel" aria-label="Detalle de la hoja">
+  <header><h1 id="pTitulo">Hoja</h1><button class="b2" id="cerrar">Cerrar ✕</button></header>
+  <div class="body" id="pBody"></div>
+</aside>
+<div id="tip" role="tooltip"></div>
+
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var CAT = null;
+var SEM = {
+  vencido: '⛔ Vencido', por_vencer: '⚠ Por vencer', en_plazo: '● En plazo',
+  respondido_en_plazo: '✔ Respondido en plazo', respondido_fuera_plazo: '✔ Respondido fuera de plazo'
+};
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fecha(iso) { return iso ? new Date(iso).toLocaleDateString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; }
+function fechaHora(iso) { return iso ? new Date(iso).toLocaleString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : ''; }
+function dmy(d) { return d ? d.split('-').reverse().join('/') : ''; }
+function api(url, opt) {
+  return fetch(url, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opt || {}))
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Error'); return j; }); });
+}
+function filtros() {
+  var p = new URLSearchParams();
+  [['sede', 'fSede'], ['tipo', 'fTipo'], ['estado', 'fEstado'], ['semaforo', 'fSem'], ['categoria', 'fCat'],
+   ['desde', 'fDesde'], ['hasta', 'fHasta'], ['q', 'fQ']].forEach(function (x) { if ($(x[1]).value) p.set(x[0], $(x[1]).value); });
+  return p.toString();
+}
+function opts(sel, arr, val, txt) {
+  arr.forEach(function (x) { var o = document.createElement('option'); o.value = x[val]; o.textContent = x[txt]; sel.appendChild(o); });
+}
+
+// ---- tooltip
+var tip = $('tip');
+document.addEventListener('mousemove', function (e) {
+  var t = e.target.closest('[data-tip]');
+  if (!t) { tip.style.display = 'none'; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (e.clientY + 14) + 'px';
+});
+
+// ---- KPIs y gráficos
+function cargarResumen() {
+  api('/admin/api/resumen').then(function (r) {
+    var k = r.kpis;
+    var items = [
+      [k.total, 'Hojas registradas', ''],
+      [k.abiertas, 'Sin respuesta', ''],
+      [k.vencidas, 'Vencidas sin respuesta', '<span class="ico" style="color:var(--bad)">⛔</span>'],
+      [k.porVencer, 'Por vencer (≤3 días hábiles)', '<span class="ico" style="color:var(--warn)">⚠</span>'],
+      [k.pctEnPlazo == null ? '—' : k.pctEnPlazo + '%', 'Respondidas dentro del plazo', '<span class="ico" style="color:var(--ok)">✔</span>'],
+      [k.reclamos + ' / ' + k.quejas, 'Reclamos / quejas', '']
+    ];
+    $('kpis').innerHTML = items.map(function (x) {
+      return '<div class="kpi"><div class="n">' + x[2] + esc(x[0]) + '</div><div class="l">' + esc(x[1]) + '</div></div>';
+    }).join('');
+
+    // Tabla por sede
+    $('tSedes').querySelector('tbody').innerHTML = r.porSede.map(function (s) {
+      return '<tr><td>' + esc(s.sede) + '</td>' + ['total', 'reclamos', 'quejas', 'abiertas', 'vencidas', 'por_vencer', 'respondidas_en_plazo', 'respondidas_fuera_plazo']
+        .map(function (c) { return '<td class="num">' + s[c] + '</td>'; }).join('') + '</tr>';
+    }).join('');
+
+    // Categorías (barras horizontales, una serie)
+    var maxC = Math.max.apply(null, r.porCategoria.map(function (x) { return x.total; }).concat([1]));
+    $('gCat').innerHTML = r.porCategoria.length ? r.porCategoria.map(function (x) {
+      return '<div class="hbar" data-tip="' + esc(x.categoria) + ': ' + x.total + '"><span>' + esc(x.categoria) + '</span>' +
+        '<div class="track"><div class="fill" style="width:' + (100 * x.total / maxC) + '%"></div></div><span class="v">' + x.total + '</span></div>';
+    }).join('') : '<div class="vacio">Aún no hay hojas.</div>';
+
+    graficoMes(r.mensual);
+  }).catch(function (e) { $('kpis').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; });
+}
+
+function graficoMes(rows) {
+  // últimos 12 meses, columnas apiladas Reclamo (s1) + Queja (s2)
+  var meses = [], hoy = new Date();
+  for (var i = 11; i >= 0; i--) {
+    var d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
+    meses.push({ k: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), lbl: d.toLocaleDateString('es-PE', { month: 'short' }).replace('.', ''), R: 0, Q: 0 });
+  }
+  rows.forEach(function (r) {
+    var m = meses.find(function (x) { return x.k === r.mes.slice(0, 7); });
+    if (m) m[r.tipo === 'Reclamo' ? 'R' : 'Q'] += Number(r.total);
+  });
+  var max = Math.max.apply(null, meses.map(function (m) { return m.R + m.Q; }).concat([4]));
+  var W = 560, H = 220, L = 28, B = 22, T = 18, bw = (W - L) / 12;
+  var y = function (v) { return H - B - (H - B - T) * v / max; };
+  var paso = Math.ceil(max / 4);
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Hojas por mes, últimos 12 meses">';
+  for (var g = 0; g <= max; g += paso) {
+    svg += '<line x1="' + L + '" x2="' + W + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="var(--grid)"/>' +
+      '<text x="' + (L - 6) + '" y="' + (y(g) + 4) + '" font-size="10" fill="var(--txt2)" text-anchor="end">' + g + '</text>';
+  }
+  meses.forEach(function (m, i) {
+    var x = L + i * bw + bw * 0.22, w = bw * 0.56, tot = m.R + m.Q;
+    var tipTxt = m.lbl + ': ' + m.R + ' reclamos, ' + m.Q + ' quejas';
+    svg += '<g data-tip="' + esc(tipTxt) + '"><rect x="' + (L + i * bw) + '" y="' + T + '" width="' + bw + '" height="' + (H - B - T) + '" fill="transparent"/>';
+    if (m.R) svg += '<rect x="' + x + '" y="' + y(m.R) + '" width="' + w + '" height="' + (y(0) - y(m.R)) + '" fill="var(--s1)"' + (m.Q ? '' : ' rx="3"') + '/>';
+    if (m.Q) svg += '<rect x="' + x + '" y="' + y(tot) + '" width="' + w + '" height="' + Math.max(0, y(m.R) - y(tot) - (m.R ? 2 : 0)) + '" fill="var(--s2)" rx="3"/>';
+    if (tot) svg += '<text x="' + (x + w / 2) + '" y="' + (y(tot) - 4) + '" font-size="10" fill="var(--txt)" text-anchor="middle">' + tot + '</text>';
+    svg += '<text x="' + (x + w / 2) + '" y="' + (H - 6) + '" font-size="10.5" fill="var(--txt2)" text-anchor="middle">' + m.lbl + '</text></g>';
+  });
+  $('gMes').innerHTML = svg + '</svg>';
+}
+
+// ---- Lista
+function cargarLista() {
+  api('/admin/api/reclamaciones?' + filtros()).then(function (rows) {
+    $('conteo').textContent = '(' + rows.length + (rows.length === 500 ? '+, refine los filtros' : '') + ')';
+    $('tLista').querySelector('tbody').innerHTML = rows.length ? rows.map(function (r) {
+      return '<tr class="click" data-id="' + r.id + '"><td><b>' + esc(r.correlativo) + '</b></td><td>' + fecha(r.fecha_registro) + '</td>' +
+        '<td>' + esc(r.sede) + '</td><td>' + esc(r.tipo) + '</td><td>' + esc(r.reclamante) +
+        (r.hojas_del_reclamante > 1 ? ' <span class="muted" title="Hojas de este reclamante">(' + r.hojas_del_reclamante + ' hojas)</span>' : '') +
+        '<br><span class="muted">' + esc(r.num_documento) + '</span></td><td>' + esc(r.categoria || '—') + '</td>' +
+        '<td>' + esc(r.estado_nombre) + '</td><td><span class="tag t-' + r.semaforo + '">' + SEM[r.semaforo] + '</span></td>' +
+        '<td class="num">' + (r.fecha_respuesta ? '—' : r.dias_habiles_restantes) + '</td></tr>';
+    }).join('') : '<tr><td colspan="9" class="vacio">No hay hojas con estos filtros.</td></tr>';
+  }).catch(function (e) { $('conteo').textContent = e.message; });
+}
+$('tLista').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-id]'); if (tr) abrir(tr.dataset.id); });
+
+// ---- Detalle
+function cerrar() { $('panel').classList.remove('open'); $('overlay').classList.remove('open'); }
+$('cerrar').onclick = cerrar; $('overlay').onclick = cerrar;
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
+
+function abrir(id) {
+  $('pBody').innerHTML = '<div class="vacio">Cargando…</div>';
+  $('panel').classList.add('open'); $('overlay').classList.add('open');
+  api('/admin/api/reclamaciones/' + id).then(function (x) {
+    var h = x.hoja;
+    $('pTitulo').textContent = h.tipo + ' N° ' + h.correlativo;
+    var estNom = function (c) { var e = CAT.estados.find(function (s) { return s.codigo === c; }); return e ? e.nombre : (c || '—'); };
+    var selOpts = function (arr, val, txt, actual, vacio) {
+      return (vacio ? '<option value="">' + vacio + '</option>' : '') + arr.map(function (o) {
+        return '<option value="' + esc(o[val]) + '"' + (String(o[val]) === String(actual) ? ' selected' : '') + '>' + esc(o[txt]) + '</option>';
+      }).join('');
+    };
+    var html = '';
+    html += '<p><span class="tag t-' + h.semaforo + '">' + SEM[h.semaforo] + '</span> &nbsp;<span class="muted">Fecha límite: <b>' + dmy(h.fecha_limite) + '</b>' +
+      (h.fecha_respuesta ? '' : ' · ' + h.dias_habiles_restantes + ' días hábiles restantes') + '</span></p>';
+
+    html += '<div class="bloque"><h3>Gestión interna</h3><div class="gest">' +
+      '<div><label for="gEstado">Estado</label><select id="gEstado">' + selOpts(CAT.estados, 'codigo', 'nombre', h.estado) + '</select></div>' +
+      '<div><label for="gCat">Categoría</label><select id="gCat">' + selOpts(CAT.categorias, 'id', 'nombre', h.categoria_id, 'Sin clasificar') + '</select></div>' +
+      '<div><label for="gArea">Área responsable</label><select id="gArea">' + selOpts(CAT.areas, 'id', 'nombre', h.area_id, 'Sin asignar') + '</select></div>' +
+      '</div><input type="text" id="gCom" placeholder="Comentario interno (opcional)" maxlength="300">' +
+      '<div style="margin-top:8px"><button class="b1" id="gGuardar">Guardar gestión</button> <span class="msg" id="gMsg"></span></div></div>';
+
+    html += '<div class="bloque"><h3>Respuesta al reclamante</h3>';
+    if (h.fecha_respuesta) {
+      html += '<p class="muted">Respondida el ' + fechaHora(h.fecha_respuesta) + ' por ' + esc(h.respondido_por) + ' — ' + (h.en_plazo ? '✔ dentro del plazo' : 'fuera del plazo') + '</p>';
+    }
+    html += '<textarea id="rTxt" maxlength="5000" placeholder="Observaciones y acciones adoptadas por el colegio. Este texto se envía al reclamante y queda en la hoja.">' + esc(h.observaciones || '') + '</textarea>' +
+      '<label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px"><input type="checkbox" id="rEnviar" checked> Enviar por correo a ' + esc(h.email) + ' (con copia al colegio)</label>' +
+      '<div style="margin-top:8px"><button class="b1" id="rGuardar">' + (h.fecha_respuesta ? 'Actualizar respuesta' : 'Registrar y enviar respuesta') + '</button> <span class="msg" id="rMsg"></span></div></div>';
+
+    html += '<div class="bloque"><h3>Hoja de reclamación</h3>' + x.html + '</div>';
+
+    if (x.otras.length) {
+      html += '<div class="bloque"><h3>Otras hojas de este reclamante</h3><ul class="tl">' + x.otras.map(function (o) {
+        return '<li><a href="#" data-abrir="' + o.id + '">' + esc(o.correlativo) + '</a> · ' + dmy(o.fecha) + ' · ' + esc(o.tipo) + ' · ' + esc(o.estado_nombre) + '</li>';
+      }).join('') + '</ul></div>';
+    }
+    html += '<div class="bloque"><h3>Historial</h3><ul class="tl">' + x.historial.map(function (e) {
+      return '<li><b>' + fechaHora(e.created_at) + '</b> · ' + (e.estado_anterior ? estNom(e.estado_anterior) + ' → ' : '') + estNom(e.estado_nuevo) +
+        ' · ' + esc(e.usuario) + (e.comentario ? ' — ' + esc(e.comentario) : '') + '</li>';
+    }).join('') + '</ul></div>';
+    html += '<div class="bloque"><h3>Correos</h3>' + (x.notificaciones.length ? '<ul class="tl">' + x.notificaciones.map(function (n) {
+      var tipo = { aviso_colegio: 'Aviso al colegio', copia_reclamante: 'Copia al reclamante', respuesta: 'Respuesta' }[n.tipo];
+      return '<li><b>' + fechaHora(n.created_at) + '</b> · ' + tipo + ' → ' + esc(n.destinatario) + ' · ' +
+        (n.estado === 'enviado' ? '<span style="color:var(--ok)">✔ enviado</span>' : '<span style="color:var(--bad)">✖ error: ' + esc(n.error) + '</span>') + '</li>';
+    }).join('') + '</ul>' : '<p class="muted">Sin correos registrados.</p>') + '</div>';
+
+    $('pBody').innerHTML = html;
+    $('pBody').querySelectorAll('[data-abrir]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); abrir(a.dataset.abrir); }; });
+
+    $('gGuardar').onclick = function () {
+      var b = this; b.disabled = true;
+      api('/admin/api/reclamaciones/' + id, { method: 'PATCH', body: JSON.stringify({
+        estado: $('gEstado').value, categoria: $('gCat').value, area: $('gArea').value, comentario: $('gCom').value }) })
+        .then(function () { $('gMsg').className = 'msg ok'; $('gMsg').textContent = 'Guardado'; refrescar(); setTimeout(function () { abrir(id); }, 500); })
+        .catch(function (e) { $('gMsg').className = 'msg err'; $('gMsg').textContent = e.message; })
+        .finally(function () { b.disabled = false; });
+    };
+    $('rGuardar').onclick = function () {
+      var b = this, enviar = $('rEnviar').checked;
+      if (enviar && !confirm('¿Enviar esta respuesta por correo a ' + h.email + '?')) return;
+      b.disabled = true;
+      api('/admin/api/reclamaciones/' + id + '/respuesta', { method: 'POST', body: JSON.stringify({ observaciones: $('rTxt').value, enviar: enviar }) })
+        .then(function (r) {
+          $('rMsg').className = 'msg ' + (r.correoOk === false ? 'err' : 'ok');
+          $('rMsg').textContent = r.correoOk === false ? 'Respuesta guardada, pero el correo falló (ver "Correos").' : (enviar && r.correoOk ? 'Respuesta registrada y enviada' : 'Respuesta registrada');
+          refrescar(); setTimeout(function () { abrir(id); }, 900);
+        })
+        .catch(function (e) { $('rMsg').className = 'msg err'; $('rMsg').textContent = e.message; })
+        .finally(function () { b.disabled = false; });
+    };
+  }).catch(function (e) { $('pBody').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; });
+}
+
+// ---- Inicio
+function refrescar() { cargarResumen(); cargarLista(); }
+var tmr;
+['fSede', 'fTipo', 'fEstado', 'fSem', 'fCat', 'fDesde', 'fHasta'].forEach(function (id) { $(id).addEventListener('change', cargarLista); });
+$('fQ').addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(cargarLista, 350); });
+$('limpiar').onclick = function () { ['fSede', 'fTipo', 'fEstado', 'fSem', 'fCat', 'fDesde', 'fHasta', 'fQ'].forEach(function (id) { $(id).value = ''; }); cargarLista(); };
+$('exportar').onclick = function () { location.href = '/admin/api/export.csv?' + filtros(); };
+
+api('/admin/api/catalogos').then(function (c) {
+  CAT = c;
+  $('usuario').textContent = 'Usuario: ' + c.usuario;
+  opts($('fSede'), c.sedes, 'id', 'nombre');
+  opts($('fEstado'), c.estados, 'codigo', 'nombre');
+  opts($('fCat'), c.categorias, 'id', 'nombre');
+  refrescar();
+}).catch(function (e) { document.querySelector('main').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; });
+</script>
+</body>
+</html>
