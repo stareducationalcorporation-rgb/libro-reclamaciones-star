@@ -467,7 +467,7 @@ grant all on all tables in schema public to service_role;
 -- DATOS INICIALES
 -- ---------------------------------------------------------------------
 insert into public.proveedor (razon_social, nombre_comercial, ruc, direccion, correo_reclamos)
-values ('RAZÓN SOCIAL DEL COLEGIO S.A.C.', 'Colegio Star', '20000000000',
+values ('Asociación Educativa Star', 'Colegio Star', '20603125305',
         'San Juan de Lurigancho, Lima', 'librodereclamaciones@star.edu.pe');
 
 insert into public.sedes (nombre, orden) values
