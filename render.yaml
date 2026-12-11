@@ -16,6 +16,8 @@ services:
         value: librodereclamaciones@star.edu.pe
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: MAIL_WEBHOOK_URL
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: MAIL_FROM

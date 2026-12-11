@@ -8,7 +8,7 @@ Formulario público conforme al D.S. 011-2011-PCM (Anexo I) + panel interno de g
 ## Stack
 - Node 22 / Express → Render (web service)
 - Supabase (PostgreSQL) → proyecto `libro-reclamaciones`
-- Resend → correos con la hoja en PDF
+- Correos con la hoja en PDF: Make → Gmail de Google Workspace (librodereclamaciones@star.edu.pe); Resend como alternativa
 
 ## Base de datos (`supabase/migrations/`)
 
@@ -39,7 +39,8 @@ Seguridad: RLS activo en todas las tablas y sin acceso para `anon`/`authenticate
 |---|---|
 | SUPABASE_URL | URL del proyecto (ya configurada) |
 | SUPABASE_SERVICE_ROLE_KEY | Supabase → Project Settings → API Keys → `service_role` / secret. **Secreta.** |
-| RESEND_API_KEY | API key de Resend. **Secreta.** |
+| MAIL_WEBHOOK_URL | Webhook de Make que envía por Gmail del colegio (recomendado). **Secreta.** |
+| RESEND_API_KEY | Alternativa: API key de Resend. **Secreta.** |
 | MAIL_TO | Correo que recibe las hojas |
 | MAIL_FROM | Remitente. Hasta verificar star.edu.pe en Resend: `Libro de Reclamaciones <onboarding@resend.dev>` |
 | ADMIN_USERS | Usuarios del panel: `Nombre:clave,Otro:clave2` |

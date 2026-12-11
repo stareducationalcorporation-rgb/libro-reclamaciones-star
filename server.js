@@ -53,13 +53,37 @@ const fmtLima = (iso, conHora = true) => new Intl.DateTimeFormat('es-PE', {
 const fmtFecha = d => d ? d.split('-').reverse().join('/') : '';
 const s = v => (typeof v === 'string' ? v.trim() : '');
 
+const correoActivo = () => !!(CFG.MAIL_WEBHOOK_URL || resend);
+
+// Envío vía webhook de Make → Gmail de Google Workspace (preferido) o vía Resend
+async function enviarPorWebhook(msg) {
+  const adj = (msg.attachments || [])[0];
+  const r = await fetch(CFG.MAIL_WEBHOOK_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      to: [].concat(msg.to), cc: msg.cc ? [].concat(msg.cc) : [], replyTo: msg.replyTo || '',
+      subject: msg.subject, html: msg.html,
+      filename: adj ? adj.filename : '', pdf: adj ? Buffer.from(adj.content).toString('base64') : ''
+    }),
+    signal: AbortSignal.timeout(60000)
+  });
+  const txt = await r.text();
+  if (!r.ok) throw new Error(`Webhook ${r.status}: ${txt.slice(0, 200)}`);
+  return txt.slice(0, 100);
+}
+
 async function enviarCorreo(reclamacionId, tipo, msg) {
-  if (!resend) return false;
+  if (!correoActivo()) return false;
   let estado = 'enviado', msgId = null, error = null;
   try {
-    const r = await resend.emails.send({ from: CFG.MAIL_FROM, ...msg });
-    if (r.error) { estado = 'error'; error = r.error.message || JSON.stringify(r.error); }
-    else msgId = r.data && r.data.id;
+    if (CFG.MAIL_WEBHOOK_URL) {
+      msgId = await enviarPorWebhook(msg);
+    } else {
+      const r = await resend.emails.send({ from: CFG.MAIL_FROM, ...msg });
+      if (r.error) { estado = 'error'; error = r.error.message || JSON.stringify(r.error); }
+      else msgId = r.data && r.data.id;
+    }
   } catch (e) { estado = 'error'; error = e.message; }
   if (error) console.error(`Correo ${tipo}:`, error);
   await db.from('notificaciones').insert({
@@ -93,7 +117,7 @@ function filaAHoja(v, docs) {
 // ---------------------------------------------------------------------
 app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }));
 
-app.get('/health', (req, res) => res.json({ ok: true, db: !!db, mail: !!resend }));
+app.get('/health', (req, res) => res.json({ ok: true, db: !!db, mail: correoActivo() }));
 
 app.get('/config.js', async (req, res) => {
   res.type('application/javascript').set('Cache-Control', 'no-store');
@@ -159,7 +183,7 @@ app.post('/api/reclamo', limitar, async (req, res) => {
     const html = hojaHtml(hd, r, c.proveedor);
 
     let correoOk = false;
-    if (resend) {
+    if (correoActivo()) {
       const pdf = await hojaPdf(hd, r, c.proveedor);
       const adj = [{ filename: `Hoja de Reclamacion ${r.correlativo}.pdf`, content: pdf }];
       const a = await enviarCorreo(reg.id, 'aviso_colegio', {
@@ -317,7 +341,7 @@ admin.post('/api/reclamaciones/:id/respuesta', async (req, res, next) => {
     if (error) throw error;
 
     let correoOk = null;
-    if (enviar && resend) {
+    if (enviar && correoActivo()) {
       const c = await catalogos();
       const { data: v } = await db.from('v_reclamaciones').select('*').eq('id', req.params.id).single();
       const { d, r } = filaAHoja(v, c.tiposDocumento);
